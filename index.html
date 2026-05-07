@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fortune Cookies</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        font-family: "Georgia", serif;
+        background: #fdf6ec;
+        color: #5b3d1f;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 30px 20px 60px;
+    }
+
+    h1 {
+        margin: 0;
+        font-size: 2.8rem;
+        letter-spacing: 1px;
+        text-align: center;
+    }
+
+    .subtitle {
+        margin-top: 10px;
+        margin-bottom: 30px;
+        font-size: 1.05rem;
+        color: #8b6a45;
+        text-align: center;
+        max-width: 700px;
+        line-height: 1.5;
+    }
+
+    .scene {
+        position: relative;
+        width: min(1200px, 100%);
+        height: 75vh;
+        min-height: 620px;
+        background: rgba(255,255,255,0.35);
+        border: 2px dashed rgba(184, 96, 16, 0.15);
+        border-radius: 28px;
+        overflow: hidden;
+        backdrop-filter: blur(2px);
+    }
+
+    .counter {
+        position: absolute;
+        top: 18px;
+        right: 20px;
+        font-size: 0.95rem;
+        background: rgba(255,255,255,0.85);
+        padding: 10px 14px;
+        border-radius: 999px;
+        color: #7a4c1c;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        z-index: 5;
+    }
+
+    .cookie {
+        position: absolute;
+        width: 92px;
+        height: 92px;
+        cursor: pointer;
+        transition: transform 0.25s ease, opacity 0.25s ease;
+        user-select: none;
+    }
+
+    .cookie:hover {
+        transform: scale(1.1) rotate(var(--rotation));
+    }
+
+    .cookie.opened {
+        opacity: 0.35;
+        pointer-events: none;
+    }
+
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        visibility: hidden;
+        transition: 0.25s ease;
+        z-index: 100;
+        padding: 20px;
+    }
+
+    .modal-overlay.active {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .modal {
+        background: white;
+        width: min(520px, 100%);
+        border-radius: 26px;
+        padding: 34px 30px 28px;
+        text-align: center;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        transform: scale(0.82);
+        transition: transform 0.25s ease;
+        position: relative;
+    }
+
+    .modal-overlay.active .modal {
+        transform: scale(1);
+    }
+
+    .emoji {
+        font-size: 2.6rem;
+        margin-bottom: 12px;
+    }
+
+    .phrase {
+        font-size: 0.8rem;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #b16b1c;
+        margin-bottom: 18px;
+    }
+
+    .fortune {
+        font-size: 1.15rem;
+        line-height: 1.7;
+        color: #4b3420;
+    }
+
+    .fortune strong {
+        color: #9a4f00;
+    }
+
+    .close-btn {
+        margin-top: 26px;
+        border: none;
+        background: #e8a020;
+        color: white;
+        padding: 12px 22px;
+        border-radius: 999px;
+        font-size: 0.95rem;
+        cursor: pointer;
+        transition: 0.2s ease;
+    }
+
+    .close-btn:hover {
+        background: #cf8715;
+    }
+
+    @media (max-width: 700px) {
+        h1 {
+            font-size: 2rem;
+        }
+
+        .scene {
+            min-height: 560px;
+        }
+
+        .cookie {
+            width: 80px;
+            height: 80px;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<h1>Fortune Cookies</h1>
+
+<div class="subtitle">
+    Choose a cookie and uncover a small piece of wisdom waiting quietly for you.
+</div>
+
+<div class="scene" id="scene">
+    <div class="counter" id="counter">0 / 8</div>
+</div>
+
+<div class="modal-overlay" id="overlay">
+    <div class="modal">
+        <div class="emoji">🥠</div>
+        <div class="phrase" id="modalPhrase"></div>
+        <div class="fortune" id="modalFortune"></div>
+        <button class="close-btn" id="closeBtn">Close</button>
+    </div>
+</div>
+
+<script>
+const fortunes = [
+{
+    phrase: "one-off event",
+    text: "What feels like a <strong>one-off event</strong> today may quietly open the door to something lasting and meaningful."
+},
+{
+    phrase: "cumulative effect on well-being",
+    text: "Small moments of peace will have a <strong>cumulative effect on well-being</strong> far greater than you expect."
+},
+{
+    phrase: "be at odds with the idea",
+    text: "Even if you <strong>are at odds with the idea</strong> now, time will reveal wisdom hidden beneath uncertainty."
+},
+{
+    phrase: "hell-bent on",
+    text: "You have been <strong>hell-bent on</strong> reaching your goal, and soon the universe will reward your persistence with clarity."
+},
+{
+    phrase: "go off on a tangent",
+    text: "Don’t be afraid to <strong>go off on a tangent</strong> — unexpected paths often lead to the brightest discoveries."
+},
+{
+    phrase: "confer with",
+    text: "Before making an important choice, <strong>confer with</strong> your intuition; it already knows the direction your heart seeks."
+},
+{
+    phrase: "befuddled",
+    text: "When you feel <strong>befuddled</strong>, remember that even the stars take time to form clear patterns in the sky."
+},
+{
+    phrase: "insubstantial",
+    text: "What seems <strong>insubstantial</strong> now may quietly grow into something deeply important."
+}
+];
+
+const scene = document.getElementById("scene");
+const overlay = document.getElementById("overlay");
+const modalPhrase = document.getElementById("modalPhrase");
+const modalFortune = document.getElementById("modalFortune");
+const closeBtn = document.getElementById("closeBtn");
+const counter = document.getElementById("counter");
+
+let openedCount = 0;
+
+function shuffle(array) {
+    return [...array].sort(() => Math.random() - 0.5);
+}
+
+function createCookieSVG() {
+    return `
+    <svg viewBox="0 0 100 100">
+        <ellipse cx="50" cy="84" rx="28" ry="9"
+            fill="#c87820"
+            opacity="0.25"/>
+
+        <defs>
+            <radialGradient id="grad" cx="40%" cy="30%">
+                <stop offset="0%" stop-color="#f5c84a"/>
+                <stop offset="60%" stop-color="#e8a020"/>
+                <stop offset="100%" stop-color="#b86010"/>
+            </radialGradient>
+        </defs>
+
+        <ellipse
+            cx="50"
+            cy="46"
+            rx="34"
+            ry="31"
+            fill="url(#grad)"
+        />
+
+        <path
+            d="M25 48 Q50 62 75 48"
+            stroke="#8f480e"
+            stroke-width="4"
+            fill="none"
+            stroke-linecap="round"
+        />
+
+        <path
+            d="M27 44 Q50 56 73 44"
+            stroke="#ffd979"
+            stroke-width="1.8"
+            fill="none"
+            opacity="0.9"
+            stroke-linecap="round"
+        />
+
+        <circle cx="39" cy="48" r="2" fill="#9b5412"/>
+        <circle cx="61" cy="48" r="2" fill="#9b5412"/>
+    </svg>
+    `;
+}
+
+function placeCookies() {
+    const shuffled = shuffle(fortunes);
+    const placed = [];
+
+    const sceneRect = scene.getBoundingClientRect();
+
+    shuffled.forEach((fortune, index) => {
+        const cookie = document.createElement("div");
+        cookie.className = "cookie";
+
+        let x, y;
+        let valid = false;
+        let attempts = 0;
+
+        while (!valid && attempts < 500) {
+            x = Math.random() * (sceneRect.width - 110) + 10;
+            y = Math.random() * (sceneRect.height - 120) + 60;
+
+            valid = true;
+
+            for (const pos of placed) {
+                const dx = pos.x - x;
+                const dy = pos.y - y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < 95) {
+                    valid = false;
+                    break;
+                }
+            }
+
+            attempts++;
+        }
+
+        placed.push({ x, y });
+
+        const rotation = Math.floor(Math.random() * 360);
+
+        cookie.style.left = `${x}px`;
+        cookie.style.top = `${y}px`;
+        cookie.style.transform = `rotate(${rotation}deg)`;
+        cookie.style.setProperty("--rotation", `${rotation}deg`);
+
+        cookie.innerHTML = createCookieSVG();
+
+        cookie.addEventListener("click", () => {
+            modalPhrase.textContent = fortune.phrase;
+            modalFortune.innerHTML = fortune.text;
+
+            overlay.classList.add("active");
+
+            if (!cookie.classList.contains("opened")) {
+                cookie.classList.add("opened");
+                openedCount++;
+                counter.textContent = `${openedCount} / ${fortunes.length}`;
+            }
+        });
+
+        scene.appendChild(cookie);
+    });
+}
+
+placeCookies();
+
+function closeModal() {
+    overlay.classList.remove("active");
+}
+
+closeBtn.addEventListener("click", closeModal);
+
+overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) {
+        closeModal();
+    }
+});
+</script>
+
+</body>
+</html>
